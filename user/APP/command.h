@@ -7,6 +7,7 @@
 
 #include "remote.h"
 #include "Chassis.h"
+#include "test.h"
 
 // 命令状态结构
 typedef struct {

@@ -15,8 +15,11 @@
 #include <stdint.h>
 
 #define DEAD_ZONE 0.01f
-#define KI_OUT 0.5f
-#define OUT 1.5f
+#define KI_OUT 0.3f
+#define OUT 1.0f
+
+
+
 
 
 
@@ -32,7 +35,7 @@ typedef struct {
 	
 	float previous_0_err; /**< @brief 上次误差 */
 	float previous_1_err; /**< @brief 上上次误差 */
-	
+
 	float output; /**< @brief PID输出 */
 }PID_ControllerTypeDef;
 
@@ -58,5 +61,7 @@ void pid_controller_update(PID_ControllerTypeDef *self, float actual, float time
  * @retval None.
  */
 void pid_controller_init(PID_ControllerTypeDef *self, float kp, float ki, float kd);
+
+void pid_controller_Position_update(PID_ControllerTypeDef *self, float actual, float time_delta);
 
 #endif

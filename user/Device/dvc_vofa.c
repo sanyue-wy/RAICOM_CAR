@@ -1,4 +1,7 @@
 #include "dvc_vofa.h"
+
+#include <sys/types.h>
+
 #include "usart.h"
 #include "string.h"
 #include "drv_usart.h"
@@ -26,14 +29,40 @@ uint8_t DataBuff[commandlength];//
  */
 void uart_pid_to_pid_update(void)
 {
+    // if (para.speed_kp!=motor1.pid_controller.kp)
+    //     motor1.pid_controller.kp=para.speed_kp;
+    // if (para.speed_ki!=motor1.pid_controller.ki)
+    //     motor1.pid_controller.ki=para.speed_ki;
+    // if (para.speed_kd!=motor1.pid_controller.kd)
+    //     motor1.pid_controller.kd=para.speed_kd;
 
+    // if (para.speed_kp!=motor2.pid_controller.kp)
+    //     motor2.pid_controller.kp=para.speed_kp;
+    // if (para.speed_ki!=motor2.pid_controller.ki)
+    //     motor2.pid_controller.ki=para.speed_ki;
+    // if (para.speed_kd!=motor2.pid_controller.kd)
+    //     motor2.pid_controller.kd=para.speed_kd;
+    //
+    // if (para.speed_kp!=motor3.pid_controller.kp)
+    //     motor3.pid_controller.kp=para.speed_kp;
+    // if (para.speed_ki!=motor3.pid_controller.ki)
+    //     motor3.pid_controller.ki=para.speed_ki;
+    // if (para.speed_kd!=motor3.pid_controller.kd)
+    //     motor3.pid_controller.kd=para.speed_kd;
 
-    if (para.speed_kp!=motor1.pid_controller.kp)
-        motor1.pid_controller.kp=para.speed_kp;
-    if (para.speed_ki!=motor1.pid_controller.ki)
-        motor1.pid_controller.ki=para.speed_ki;
-    if (para.speed_kd!=motor1.pid_controller.kd)
-        motor1.pid_controller.kd=para.speed_kd;
+    // if (para.speed_kp!=motor4.pid_controller.kp)
+    //     motor4.pid_controller.kp=para.speed_kp;
+    // if (para.speed_ki!=motor4.pid_controller.ki)
+    //     motor4.pid_controller.ki=para.speed_ki;
+    // if (para.speed_kd!=motor4.pid_controller.kd)
+    //     motor4.pid_controller.kd=para.speed_kd;
+
+    if (para.speed_kp!=motor1.position_pid_controller.kp)
+        motor1.position_pid_controller.kp=para.speed_kp;
+    if (para.speed_ki!=motor1.position_pid_controller.ki)
+        motor1.position_pid_controller.ki=para.speed_ki;
+    if (para.speed_kd!=motor1.position_pid_controller.kd)
+        motor1.position_pid_controller.kd=para.speed_kd;
 
 }
 
@@ -165,6 +194,42 @@ void justfloat_displayangledata(float position_target,float position_actual,floa
 
 }
 
+
+void Chassis_sendspeed(float v1,float v2,float v3,float v4,float v5,float v6,float v7,float v8)
+{
+    // USART_PID_Adjust(0);
+    uint8_t byte[4]={0};		//float转化为4个字节数据
+    uint8_t tail[4]={0x00, 0x00, 0x80, 0x7f};	//帧尾
+
+    Float_to_Byte(v1,byte);
+    Serial_SendArray(byte,4);
+
+    Float_to_Byte(v2,byte);
+    Serial_SendArray(byte,4);
+
+
+    Float_to_Byte(v3,byte);
+    Serial_SendArray(byte,4);
+
+    Float_to_Byte(v4,byte);
+    Serial_SendArray(byte,4);
+
+    Float_to_Byte(v5,byte);
+    Serial_SendArray(byte,4);
+
+    Float_to_Byte(v6,byte);
+    Serial_SendArray(byte,4);
+
+
+    Float_to_Byte(7,byte);
+    Serial_SendArray(byte,4);
+
+
+    Float_to_Byte(v8,byte);
+    Serial_SendArray(byte,4);
+
+    Serial_SendArray(tail,4);
+}
 
 void Serial_SendByte(uint8_t Byte)
 {

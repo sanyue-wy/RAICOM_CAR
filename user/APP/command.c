@@ -3,77 +3,145 @@
 //
 
 #include "command.h"
+#include "sys/stat.h"
+#include "lcd.h"
 
-uint8_t racall_buff[4]={255,255,255,255};//检验下位机是不是成功接受到
+#define max_speed 0.9f
 
-// 全局变量
+static uint8_t lcd_executed = 0;
+
+
+// ===================== 【新增】防抖、保持 =====================
+static RemoteDirection_t last_dir = DIR_STOP;
+static uint8_t last_speed = 0;
+static float last_vx = 0, last_vy = 0, last_angle = 0;
+
 static CommandStatus_t command_status = {
     .system_ready = 0,
     .error_code = 0
 };
 
-// 初始化命令系统
 void Command_Init(void)
 {
-    // 初始化底盘
+    HAL_Delay(168);
+    LCD_Init();
     chassis_init();
-    // 初始化接收器
     Remote_Init();
-    // 设置系统就绪标志
     command_status.system_ready = 1;
 }
 
-// 处理命令
 void Command_Process(void)
 {
-    // 获取状态
+    Remote_Process();
     RemoteStatus_t remote_status = Remote_GetStatus();
     command_status.remote_status = remote_status;
-    
-    // 处理数据
-    Remote_Process();
-    
-    // 如果数据包有效，控制底盘
-    if (remote_status.packet_valid) {
-        float vx = 0.0f;
-        float vy = 0.0f;
-        float vw = 0.0f;
-        
-        // 根据方向和速度计算底盘速度
-        switch (remote_status.direction) {
+
+    // LCD 解锁
+    if( !((remote_status.direction >= LCD_MODE1 && remote_status.direction <= LCD_MODE5) && remote_status.speed == 253) ){
+        lcd_executed = 0;
+    }
+
+    float vx = 0.0f;
+    float vy = 0.0f;
+    float angle = 0.0f;
+
+    // ===================== 核心：有效数据才更新，无效保持上一次 =====================
+    if (remote_status.packet_valid)
+    {
+        last_dir = remote_status.direction;
+        last_speed = remote_status.speed;
+
+        switch (last_dir) {
             case DIR_FORWARD:
-                vx = remote_status.speed / 100.0f;
+                vx = (last_speed / 100.0f) * max_speed;
+                vy = 0;
                 break;
             case DIR_BACKWARD:
-                vx = -remote_status.speed / 100.0f;
+                vx = (-last_speed / 100.0f) * max_speed;
+                vy = 0;
                 break;
             case DIR_LEFT:
-                vy = remote_status.speed / 100.0f;
+                vy = (last_speed / 100.0f) * max_speed;
+                vx = 0;
                 break;
             case DIR_RIGHT:
-                vy = -remote_status.speed / 100.0f;
+                vy = (-last_speed / 100.0f) * max_speed;
+                vx = 0;
                 break;
             case DIR_STOP:
-                vx = 0.0f;
-                vy = 0.0f;
-                vw = 0.0f;
+                vx = 0; vy = 0;
                 break;
-            default:
+
+            case LCD_MODE1:
+                if (last_speed == 253 && !lcd_executed) {
+                    lcd_executed = 1;
+                    LCD_showSquare(BLUE);
+                    HAL_Delay(300);
+                    LCD_clear();
+                }
                 break;
+            case LCD_MODE2:
+                if (last_speed == 253 && !lcd_executed) {
+                    lcd_executed = 1;
+                    LCD_showSquare(YELLOW);
+                    HAL_Delay(300);
+                    LCD_clear();
+                }
+                break;
+            case LCD_MODE3:
+                if (last_speed == 253 && !lcd_executed) {
+                    lcd_executed = 1;
+                    LCD_show_FivePointedStar(160,160,80,YELLOW);
+                    HAL_Delay(300);
+                    LCD_clear();
+                }
+                break;
+            case LCD_MODE4:
+                if (last_speed == 253 && !lcd_executed) {
+                    lcd_executed = 1;
+                    LCD_show_Triangle(160,240,80,YELLOW);
+                    HAL_Delay(300);
+                    LCD_clear();
+                }
+                break;
+            case LCD_MODE5:
+                if (last_speed == 253 && !lcd_executed) {
+                    lcd_executed = 1;
+                    LCD_whole(GREEN);
+                    HAL_Delay(300);
+                    LCD_clear();
+                }
+                break;
+
+            case TURN_LEFT:
+                angle = (last_speed / 100.0f) * max_speed;
+                break;
+            case TURN_RIGHT:
+                angle = (-last_speed / 100.0f) * max_speed;
+                break;
+
+            default: break;
         }
-        
-        // 设置底盘速度
-        chassis_setspeed(vx, vy, vw);
-        Sendarry(racall_buff,4);
-        // 清除错误码
+
+
+
         command_status.error_code = 0;
-    } else {
-        // 数据包无效，设置错误码
-        command_status.error_code = 1;
+    }
+
+
+    // 永远稳定输出
+    if (remote_status.direction>=DIR_FORWARD&&remote_status.direction<=DIR_STOP)
+    {
+
+
+        chassis_setspeed(vx, vy);
+    }
+    else if (remote_status.direction>=TURN_LEFT&&remote_status.direction<=TURN_RIGHT)
+    {
+        chassis_turn(angle);
     }
 }
 
-// 获取命令状态
 CommandStatus_t Command_GetStatus(void)
 {
     return command_status;

@@ -19,16 +19,15 @@
 /* Includes ------------------------------------------------------------------*/
 #include "main.h"
 #include "dma.h"
+#include "spi.h"
 #include "tim.h"
 #include "usart.h"
 #include "gpio.h"
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
+#include "Debug.h"
 #include "Chassis.h"
-#include "drv_usart.h"
-#include  "dvc_vofa.h"
-#include "command.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -123,8 +122,9 @@ int main(void)
   MX_TIM12_Init();
   MX_USART1_UART_Init();
   MX_USART3_UART_Init();
+  MX_SPI2_Init();
   /* USER CODE BEGIN 2 */
-  // 初始化命令系统
+//debug_init();
   Command_Init();
   /* USER CODE END 2 */
 
@@ -135,13 +135,10 @@ int main(void)
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
-    // 处理命令
-    Command_Process();
-    
-    // 绘图程序
-    //uart_pid_to_pid_update();
-    //justfloat_displayspeeddata(motor1.pid_controller.kp,motor1.pid_controller.ki,motor1.pid_controller.kd,motor1.pid_controller.set_point,motor1.rps);
-
+    // // 处理命令
+     Command_Process();
+    //debug_run();
+      // Command_Process();
 
   }
   /* USER CODE END 3 */

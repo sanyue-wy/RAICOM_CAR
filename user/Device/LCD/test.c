@@ -1,0 +1,410 @@
+//////////////////////////////////////////////////////////////////////////////////	 
+//本程序只供学习使用，未经作者许可，不得用于其它任何用途
+//测试硬件：单片机STM32F407ZGT6,正点原子Explorer STM32F4开发板,主频168MHZ，晶振12MHZ
+//QDtech-TFT液晶驱动 for STM32 IO模拟
+//xiao冯@ShenZhen QDtech co.,LTD
+//公司网站:www.qdtft.com
+//淘宝网站：http://qdtech.taobao.com
+//wiki技术网站：http://www.lcdwiki.com
+//我司提供技术支持，任何技术问题欢迎随时交流学习
+//固话(传真) :+86 0755-23594567 
+//手机:15989313508（冯工） 
+//邮箱:lcdwiki01@gmail.com    support@lcdwiki.com    goodtft@163.com 
+//技术支持QQ:3002773612  3002778157
+//技术交流QQ群:324828016
+//创建日期:2018/08/09
+//版本：V1.0
+//版权所有，盗版必究。
+//Copyright(C) 深圳市全动电子技术有限公司 2018-2028
+//All rights reserved
+/****************************************************************************************************
+//=========================================电源接线================================================//
+//     LCD模块                STM32单片机
+//      VCC          接        DC5V/3.3V      //电源
+//      GND          接          GND          //电源地
+//=======================================液晶屏数据线接线==========================================//
+//本模块默认数据总线类型为SPI总线
+//     LCD模块                STM32单片机    
+//    SDI(MOSI)      接          PB5          //液晶屏SPI总线数据写信号
+//    SDO(MISO)      接          PB4          //液晶屏SPI总线数据读信号，如果不需要读，可以不接线
+//=======================================液晶屏控制线接线==========================================//
+//     LCD模块 					      STM32单片机 
+//       LED         接          PB13         //液晶屏背光控制信号，如果不需要控制，接5V或3.3V
+//       SCK         接          PB3          //液晶屏SPI总线时钟信号
+//      DC/RS        接          PB14         //液晶屏数据/命令控制信号
+//       RST         接          PB12         //液晶屏复位控制信号
+//       CS          接          PB15         //液晶屏片选控制信号
+//=========================================触摸屏触接线=========================================//
+//如果模块不带触摸功能或者带有触摸功能，但是不需要触摸功能，则不需要进行触摸屏接线
+//	   LCD模块                STM32单片机 
+//      T_IRQ        接          PB1          //触摸屏触摸中断信号
+//      T_DO         接          PB2          //触摸屏SPI总线读信号
+//      T_DIN        接          PF11         //触摸屏SPI总线写信号
+//      T_CS         接          PC5          //触摸屏片选控制信号
+//      T_CLK        接          PB0          //触摸屏SPI总线时钟信号
+**************************************************************************************************/	
+ /* @attention
+  *
+  * THE PRESENT FIRMWARE WHICH IS FOR GUIDANCE ONLY AIMS AT PROVIDING CUSTOMERS
+  * WITH CODING INFORMATION REGARDING THEIR PRODUCTS IN ORDER FOR THEM TO SAVE
+  * TIME. AS A RESULT, QD electronic SHALL NOT BE HELD LIABLE FOR ANY
+  * DIRECT, INDIRECT OR CONSEQUENTIAL DAMAGES WITH RESPECT TO ANY CLAIMS ARISING
+  * FROM THE CONTENT OF SUCH FIRMWARE AND/OR THE USE MADE BY CUSTOMERS OF THE
+  * CODING INFORMATION CONTAINED HEREIN IN CONNECTION WITH THEIR PRODUCTS.
+**************************************************************************************************/	
+#include "lcd.h"
+
+#include "gui.h"
+#include "test.h"
+#include "GUI.h"
+#include "pic.h"
+
+
+
+//========================variable==========================//
+uint16_t ColorTab[5]={RED,GREEN,BLUE,YELLOW,BRED};//定义颜色数组
+
+//五角星各个点的数据表
+float COS1[5]={0.951,0,-0.951,-0.588,0.588};
+float SIN1[5]={0.309,1,0.309,-0.809,-0.809};
+float COS2[5]={0.588,-0.588,-0.951,0,0.951};
+float SIN2[5]={0.809,0.809,-0.309,-1,-0.309};
+// 正三角形 余弦/正弦表
+float COS_TRI[3] = {0,       -0.866,  0.866};
+float SIN_TRI[3] = {-1,       0.5,     0.5};
+
+//=====================end of variable======================//
+/***
+ * @brief 显示颜色正方快
+ * @param color 选择屏幕颜色
+ *
+ *
+ */
+void LCD_showSquare(uint16_t color)
+{
+
+	LCD_Fill(80,80,80+160,80+160,color);
+	HAL_Delay(800);
+
+
+}
+/***
+ *
+ * @brief 让屏幕回到白色
+ */
+void LCD_clear(void)
+{
+
+	LCD_Fill(0,0,lcddev.width,lcddev.height,WHITE);
+}
+
+/**
+ *@brief 全部扑满屏幕
+ *
+ ***/
+void LCD_whole(uint16_t color)
+{
+	LCD_Fill(0,0,lcddev.width,lcddev.height,color);
+}
+
+
+
+
+
+
+/**
+ *
+ * @brief 绘制五角星
+*  @param cx，cy为内接圆心坐标
+ * @param r为内接圆半径
+ * @param color为绘制的颜色
+ */
+void LCD_show_FivePointedStar(int cx, int cy, int r, uint16_t color) {
+	int points[10][2]; // 存储10个顶点（5个尖端+5个内部）
+
+	// 计算10个顶点坐标
+	for (int i = 0; i < 5; i++)
+	{
+		// 五角星尖端顶点（外接圆上）
+		//        float angle1 = (72.0 * i + 18.0);
+
+		points[2*i][0] = cx + (int)(r * COS1[i]);
+		points[2*i][1] = cy + (int)(r * SIN1[i]);
+
+		// 内部五边形顶点（半径缩小约0.382倍，黄金比例）
+		//        float angle2 = (72.0 * i + 54.0) * 3.14159 / 180.0;
+		float r_inner = r * 0.382; // 近似值，可调整
+		points[2*i+1][0] = cx + (int)(r_inner * COS2[i]);
+		points[2*i+1][1] = cy + (int)(r_inner * SIN2[i]);
+	}
+
+
+	fillPolygon(points, 10, color);
+}
+
+/**
+ *
+ * @brief 绘制三角形
+ * @param cx，cy为内接圆心坐标
+ * @param r为内接圆半径
+ * @param color为绘制的颜色
+ */
+void LCD_show_Triangle(int cx, int cy, int r, uint16_t color)
+{
+	int points[3][2]; // 三角形只有3个点
+
+	// 正三角形三个顶点坐标
+	points[0][0] = cx + (int)(r * COS_TRI[0]);
+	points[0][1] = cy + (int)(r * SIN_TRI[0]);
+
+	points[1][0] = cx + (int)(r * COS_TRI[1]);
+	points[1][1] = cy + (int)(r * SIN_TRI[1]);
+
+	points[2][0] = cx + (int)(r * COS_TRI[2]);
+	points[2][1] = cy + (int)(r * SIN_TRI[2]);
+
+	// 调用你已有的多边形填充函数
+	fillPolygon(points, 3, color);
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+/*****************************************************************************
+ * @name       :void DrawTestPage(u8 *str)
+ * @date       :2018-08-09 
+ * @function   :Drawing test interface
+ * @parameters :str:the start address of the Chinese and English strings
+ * @retvalue   :None
+******************************************************************************/ 
+void DrawTestPage(uint8_t*str)
+{
+//绘制固定栏up
+LCD_Clear(WHITE);
+LCD_Fill(0,0,lcddev.width,20,BLUE);
+//绘制固定栏down
+LCD_Fill(0,lcddev.height-20,lcddev.width,lcddev.height,BLUE);
+POINT_COLOR=WHITE;
+Gui_StrCenter(0,2,WHITE,BLUE,str,16,1);//居中显示
+Gui_StrCenter(0,lcddev.height-18,WHITE,BLUE,"http://www.lcdwiki.com",16,1);//居中显示
+//绘制测试区域
+//LCD_Fill(0,20,lcddev.width,lcddev.height-20,WHITE);
+}
+
+/*****************************************************************************
+ * @name       :void main_test(void)
+ * @date       :2018-08-09 
+ * @function   :Drawing the main Interface of the Comprehensive Test Program
+ * @parameters :None
+ * @retvalue   :None
+******************************************************************************/
+void main_test(void)
+{
+	DrawTestPage("全动电子综合测试程序");	
+	Gui_StrCenter(0,30,RED,BLUE,"全动电子",16,1);//居中显示
+	Gui_StrCenter(0,60,RED,BLUE,"综合测试程序",16,1);//居中显示	
+	Gui_StrCenter(0,90,GREEN,BLUE,"3.5\" ILI9488 320X480",16,1);//居中显示
+	Gui_StrCenter(0,120,BLUE,BLUE,"xiaoFeng@QDtech 2018-08-06",16,1);//居中显示
+	HAL_Delay(1500);
+	HAL_Delay(1500);
+}
+
+/*****************************************************************************
+ * @name       :void Test_Color(void)
+ * @date       :2018-08-09 
+ * @function   :Color fill test(white,black,red,green,blue)
+ * @parameters :None
+ * @retvalue   :None
+******************************************************************************/
+void Test_Color(void)
+{
+	//DrawTestPage("测试1:纯色填充测试");
+	LCD_Fill(0,0,lcddev.width,lcddev.height,WHITE);
+	Show_Str(20,30,BLUE,YELLOW,"BL Test",16,1);HAL_Delay(800);
+	LCD_Fill(0,0,lcddev.width,lcddev.height,RED);
+	Show_Str(20,30,BLUE,YELLOW,"RED ",16,1);HAL_Delay(800);
+	LCD_Fill(0,0,lcddev.width,lcddev.height,GREEN);
+	Show_Str(20,30,BLUE,YELLOW,"GREEN ",16,1);HAL_Delay(800);
+	LCD_Fill(0,0,lcddev.width,lcddev.height,BLUE);
+	Show_Str(20,30,RED,YELLOW,"BLUE ",16,1);HAL_Delay(800);
+}
+
+/*****************************************************************************
+ * @name       :void Test_FillRec(void)
+ * @date       :2018-08-09 
+ * @function   :Rectangular display and fill test
+								Display red,green,blue,yellow,pink rectangular boxes in turn,
+								1500 milliseconds later,
+								Fill the rectangle in red,green,blue,yellow and pink in turn
+ * @parameters :None
+ * @retvalue   :None
+******************************************************************************/
+void Test_FillRec(void)
+{
+	uint8_t i=0;
+	DrawTestPage("测试2:GUI矩形填充测试");
+	LCD_Fill(0,20,lcddev.width,lcddev.height-20,WHITE);
+	for (i=0; i<5; i++) 
+	{
+		POINT_COLOR=ColorTab[i];
+		LCD_DrawRectangle(lcddev.width/2-80+(i*15),lcddev.height/2-80+(i*15),lcddev.width/2-80+(i*15)+60,lcddev.height/2-80+(i*15)+60); 
+	}
+	HAL_Delay(1500);
+	LCD_Fill(0,20,lcddev.width,lcddev.height-20,WHITE); 
+	for (i=0; i<5; i++) 
+	{
+		POINT_COLOR=ColorTab[i];
+		LCD_DrawFillRectangle(lcddev.width/2-80+(i*15),lcddev.height/2-80+(i*15),lcddev.width/2-80+(i*15)+60,lcddev.height/2-80+(i*15)+60); 
+	}
+	HAL_Delay(1500);
+}
+
+/*****************************************************************************
+ * @name       :void Test_Circle(void)
+ * @date       :2018-08-09 
+ * @function   :circular display and fill test
+								Display red,green,blue,yellow,pink circular boxes in turn,
+								1500 milliseconds later,
+								Fill the circular in red,green,blue,yellow and pink in turn
+ * @parameters :None
+ * @retvalue   :None
+******************************************************************************/
+void Test_Circle(void)
+{
+	uint8_t i=0;
+	DrawTestPage("测试3:GUI画圆填充测试");
+	LCD_Fill(0,20,lcddev.width,lcddev.height-20,WHITE);
+	for (i=0; i<5; i++)  
+		gui_circle(lcddev.width/2-80+(i*25),lcddev.height/2-50+(i*25),ColorTab[i],30,0);
+	HAL_Delay(1500);
+	LCD_Fill(0,20,lcddev.width,lcddev.height-20,WHITE); 
+	for (i=0; i<5; i++) 
+	  	gui_circle(lcddev.width/2-80+(i*25),lcddev.height/2-50+(i*25),ColorTab[i],30,1);
+	HAL_Delay(1500);
+}
+
+/*****************************************************************************
+ * @name       :void English_Font_test(void)
+ * @date       :2018-08-09 
+ * @function   :English display test
+ * @parameters :None
+ * @retvalue   :None
+******************************************************************************/
+void English_Font_test(void)
+{
+	DrawTestPage("测试5:英文显示测试");
+	Show_Str(10,30,BLUE,YELLOW,"6X12:abcdefghijklmnopqrstuvwxyz0123456789",12,0);
+	Show_Str(10,45,BLUE,YELLOW,"6X12:ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789",12,1);
+	Show_Str(10,60,BLUE,YELLOW,"6X12:~!@#$%^&*()_+{}:<>?/|-+.",12,0);
+	Show_Str(10,80,BLUE,YELLOW,"8X16:abcdefghijklmnopqrstuvwxyz0123456789",16,0);
+	Show_Str(10,100,BLUE,YELLOW,"8X16:ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789",16,1);
+	Show_Str(10,120,BLUE,YELLOW,"8X16:~!@#$%^&*()_+{}:<>?/|-+.",16,0); 
+	HAL_Delay(1200);
+}
+
+/*****************************************************************************
+ * @name       :void Test_Triangle(void)
+ * @date       :2018-08-09 
+ * @function   :triangle display and fill test
+								Display red,green,blue,yellow,pink triangle boxes in turn,
+								1500 milliseconds later,
+								Fill the triangle in red,green,blue,yellow and pink in turn
+ * @parameters :None
+ * @retvalue   :None
+******************************************************************************/
+void Test_Triangle(void)
+{
+	uint8_t i=0;
+	DrawTestPage("测试4:GUI Triangle填充测试");
+	LCD_Fill(0,20,lcddev.width,lcddev.height-20,WHITE);
+	for(i=0;i<5;i++)
+	{
+		POINT_COLOR=ColorTab[i];
+		Draw_Triangel(lcddev.width/2-80+(i*20),lcddev.height/2-20+(i*15),lcddev.width/2-50-1+(i*20),lcddev.height/2-20-52-1+(i*15),lcddev.width/2-20-1+(i*20),lcddev.height/2-20+(i*15));
+	}
+	HAL_Delay(1500);
+	LCD_Fill(0,20,lcddev.width,lcddev.height-20,WHITE); 
+	for(i=0;i<5;i++)
+	{
+		POINT_COLOR=ColorTab[i];
+		Fill_Triangel(lcddev.width/2-80+(i*20),lcddev.height/2-20+(i*15),lcddev.width/2-50-1+(i*20),lcddev.height/2-20-52-1+(i*15),lcddev.width/2-20-1+(i*20),lcddev.height/2-20+(i*15));
+	}
+	HAL_Delay(1500);
+}
+
+/*****************************************************************************
+ * @name       :void Chinese_Font_test(void)
+ * @date       :2018-08-09 
+ * @function   :chinese display test
+ * @parameters :None
+ * @retvalue   :None
+******************************************************************************/
+void Chinese_Font_test(void)
+{	
+	DrawTestPage("测试6:中文显示测试");
+	Show_Str(10,30,BLUE,YELLOW,"16X16:全动电子技术有限公司欢迎您",16,0);
+	Show_Str(10,50,BLUE,YELLOW,"16X16:Welcome全动电子",16,0);
+	Show_Str(10,70,BLUE,YELLOW,"24X24:深圳市中文测试",24,1);
+	Show_Str(10,100,BLUE,YELLOW,"32X32:字体测试",32,1);
+	HAL_Delay(1200);
+}
+
+/*****************************************************************************
+ * @name       :void Pic_test(void)
+ * @date       :2018-08-09 
+ * @function   :picture display test
+ * @parameters :None
+ * @retvalue   :None
+******************************************************************************/
+void Pic_test(void)
+{
+	DrawTestPage("测试7:图片显示测试");
+	//LCD_Fill(0,20,lcddev.width,lcddev.height-20,WHITE);
+	Gui_Drawbmp16(30,30,gImage_qq);
+	Show_Str(30+12,75,BLUE,YELLOW,"QQ",16,1);
+	Gui_Drawbmp16(90,30,gImage_qq);
+	Show_Str(90+12,75,BLUE,YELLOW,"QQ",16,1);
+	Gui_Drawbmp16(150,30,gImage_qq);
+	Show_Str(150+12,75,BLUE,YELLOW,"QQ",16,1);
+	HAL_Delay(1200);
+}
+
+/*****************************************************************************
+ * @name       :void Rotate_Test(void)
+ * @date       :2018-08-09 
+ * @function   :rotate test
+ * @parameters :None
+ * @retvalue   :None
+******************************************************************************/
+void Rotate_Test(void)
+{
+	uint8_t i=0;
+	uint8_t*Direction[4]={"Rotation:0","Rotation:90","Rotation:180","Rotation:270"};
+	
+	for(i=0;i<4;i++)
+	{
+	LCD_direction(i);
+	DrawTestPage("测试8:屏幕旋转测试");
+	Show_Str(20,30,BLUE,YELLOW,Direction[i],16,1);
+	Gui_Drawbmp16(30,50,gImage_qq);
+	HAL_Delay(1000);HAL_Delay(1000);
+	}
+	LCD_direction(USE_HORIZONTAL);
+}
+
+
+
+
+
+

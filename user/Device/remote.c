@@ -22,6 +22,7 @@ static void Remote_UART3_Callback(uint8_t *pData, uint16_t size)
             remote_status.direction = (RemoteDirection_t)pData[1];
             remote_status.speed = pData[2];
             remote_status.packet_valid = 1;
+            Sendarry(pData,4);
         } else {
             remote_status.packet_valid = 0;
         }
@@ -36,6 +37,11 @@ void Remote_Init(void)
     // 初始化UART3接收
     AttachInterrupt_UART_DMA(&huart3, uart3_rx_buf, REMOTE_PACKET_SIZE, Remote_UART3_Callback);
 }
+
+//uart1用来发送
+
+//初始化下位机接受
+
 
 // 处理数据
 void Remote_Process(void)

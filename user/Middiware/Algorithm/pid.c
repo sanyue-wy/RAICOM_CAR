@@ -22,15 +22,26 @@ void pid_controller_update(PID_ControllerTypeDef *self, float actual, float time
 
 	}
 
+
 	float proportion = err - self->previous_0_err;	//计算比例
 
-
-
-	float integral = err * time_delta;	//计算积分
-	//积分限幅
-	if (integral > KI_OUT) integral = KI_OUT;
-	else if (integral < -KI_OUT) integral = -KI_OUT;
-
+	float integral = 0;
+	if (err<KI_OUT&&err>-KI_OUT)
+	{
+		if (self->ki!=0)
+		{
+			integral = err * time_delta;	//计算积分
+			//积分限幅
+			if (integral > KI_OUT) integral = KI_OUT;
+			else if (integral < -KI_OUT) integral = -KI_OUT;
+		}
+		else
+		{
+			integral = 0;	//如果积分系数为0则不计算积分
+		}
+	}
+	else
+	{integral=0;}
 
 	float derivative = (err - 2 * self->previous_1_err + self->previous_0_err) / time_delta; //计算微分
 	
@@ -41,6 +52,13 @@ void pid_controller_update(PID_ControllerTypeDef *self, float actual, float time
 	self->previous_1_err = self->previous_0_err;	//更新上上次的差值
 	self->previous_0_err = err;	//更新上次的差值
 }
+
+
+
+
+
+
+
 
 
 void pid_controller_init(PID_ControllerTypeDef *self, float kp, float ki, float kd) {

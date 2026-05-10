@@ -20,10 +20,15 @@
  * 即电机输出轴每转一圈计数器计数值改变 11.0 * 4.0 * 90.0 = 3960
  */
 #define MOTOR_JGB520_TICKS_PER_CIRCLE 3960.0f
-#define MOTOR_JGB520_PID_KP  42.17f
-#define MOTOR_JGB520_PID_KI 1.41f
-#define MOTOR_JGB520_PID_KD 0.57f
-#define MOTOR_JGB520_RPS_LIMIT 1.5f
+#define MOTOR_JGB520_PID_KP 2.83f
+#define MOTOR_JGB520_PID_KI 0.69f
+#define MOTOR_JGB520_PID_KD 0.02f
+#define MOTOR_JGB520_PID_POS_KP 2.83f
+#define MOTOR_JGB520_PID_POS_KI 0.69f
+#define MOTOR_JGB520_PID_POS_KD 0.02f
+
+
+#define MOTOR_JGB520_RPS_LIMIT 0.9f
 
 /* 电机轴每转产生11个脉冲,  计数器在AB相上升下降沿均计数即计数值为脉冲数的4倍, 减速比为45.0:1。
  * 即电机输出轴每转一圈计数器计数值改变 11.0 * 4.0 * 45.0 = 1980
@@ -61,6 +66,10 @@
 #define MOTOR_DEFAULT_PID_KD  2.4f
 #define MOTOR_DEFAULT_RPS_LIMIT 1.35f
 
+
+
+
+
 typedef struct EncoderMotorObject EncoderMotorObjectTypeDef;
 
 /**
@@ -74,7 +83,8 @@ struct EncoderMotorObject{
     float rps;              /**< @brief revolutions per second 输出轴转速 转每秒 */
     int current_pulse;      /**< @brief 当前输出的PWM值, 有符号对应正反转 */
     PID_ControllerTypeDef pid_controller; /**< @brief PID 控制器 */
-
+    PID_ControllerTypeDef position_pid_controller; /**< @brief 位置PID控制器, 位置控制时使用 */
+    float circle_num;
     /** porting 可移植硬件接口 **/
     int32_t ticks_per_circle; /**< @brief 电机输出轴旋转一圈产生的计数个数, 根据电机实际情况填写 */
 	float rps_limit;  /**< @brief 电机地转速极限，一般会取比100% PWM占空比时地转速稍小的值以确保PID控制器对速度的控制 */
@@ -86,8 +96,8 @@ struct EncoderMotorObject{
       */
     void (*set_pulse)(EncoderMotorObjectTypeDef *self, int pulse);
 };
-
-
+void encoder_motor_calc_update(EncoderMotorObjectTypeDef *self, float period, int64_t counter);
+void encoder_moter_set_position(EncoderMotorObjectTypeDef *self,float position);
 /**
  * @breif 编码器电机对象初始化
  * @param self 编码器电机对象指针

@@ -28,8 +28,8 @@ EncoderMotorObjectTypeDef motor4; /* 电机对象实例 */
 void TIM7_DAC_IRQHandler(void)
 {
 
-		encoder_update(&motor1, 0.01, __HAL_TIM_GET_COUNTER(&htim5)); /* 更新计算电机速度 */
-		encoder_motor_control(&motor1, 0.01);  /* 更新 PID 速度控制 */
+	encoder_update(&motor1, 0.01, __HAL_TIM_GET_COUNTER(&htim5)); /* 更新计算电机速度 */
+	encoder_motor_control(&motor1, 0.01);  /* 更新 PID 速度控制 */
 
 	encoder_update(&motor2, 0.01, __HAL_TIM_GET_COUNTER(&htim2)); /* 更新计算电机速度 */
 	encoder_motor_control(&motor2, 0.01);  /* 更新 PID 速度控制 */
@@ -40,6 +40,10 @@ void TIM7_DAC_IRQHandler(void)
 	encoder_update(&motor4, 0.01, __HAL_TIM_GET_COUNTER(&htim3)); /* 更新计算电机速度 */
 	encoder_motor_control(&motor4, 0.01);  /* 更新 PID 速度控制 */
 
+// 	encoder_motor_calc_update(&motor1, 0.01, __HAL_TIM_GET_COUNTER(&htim5)); /* 更新计算电机位置并进行位置控制 */
+// encoder_motor_calc_update(&motor2, 0.01, __HAL_TIM_GET_COUNTER(&htim2)); /* 更新计算电机位置并进行位置控制 */
+// encoder_motor_calc_update(&motor3, 0.01, __HAL_TIM_GET_COUNTER(&htim4)); /* 更新计算电机位置并进行位置控制 */
+// encoder_motor_calc_update(&motor4, 0.01, __HAL_TIM_GET_COUNTER(&htim3)); /* 更新计算电机位置并进行位置控制 */
 }
 
 
@@ -157,7 +161,7 @@ void  motor3_set_pulse(EncoderMotorObjectTypeDef *self, int speed)
 	if(speed > 0) {
 		__HAL_TIM_SET_COMPARE(&htim9, TIM_CHANNEL_2, 0);
 		__HAL_TIM_SET_COMPARE(&htim9, TIM_CHANNEL_1, speed);
-	} else if(speed < 0) {
+	} else if(speed <0) {
 		__HAL_TIM_SET_COMPARE(&htim9, TIM_CHANNEL_1, 0);
 		__HAL_TIM_SET_COMPARE(&htim9, TIM_CHANNEL_2, -speed);
 	} else {
@@ -227,6 +231,10 @@ void motor_init(void)
 	motor1.pid_controller.kp = MOTOR_JGB520_PID_KP;
 	motor1.pid_controller.ki = MOTOR_JGB520_PID_KI;
 	motor1.pid_controller.kd = MOTOR_JGB520_PID_KD;
+	motor1.position_pid_controller.set_point=0.0f;
+	motor1.position_pid_controller.kp = MOTOR_JGB520_PID_POS_KP;
+	motor1.position_pid_controller.ki = MOTOR_JGB520_PID_POS_KI;
+	motor1.position_pid_controller.kd = MOTOR_JGB520_PID_POS_KD;
 
 
 	motor2.ticks_overflow = 60000;
@@ -237,6 +245,11 @@ void motor_init(void)
 	motor2.pid_controller.kp = MOTOR_JGB520_PID_KP;
 	motor2.pid_controller.ki = MOTOR_JGB520_PID_KI;
 	motor2.pid_controller.kd = MOTOR_JGB520_PID_KD;
+	motor2.position_pid_controller.set_point=0.0f;
+	motor2.position_pid_controller.kp = MOTOR_JGB520_PID_POS_KP;
+	motor2.position_pid_controller.ki = MOTOR_JGB520_PID_POS_KI;
+	motor2.position_pid_controller.kd = MOTOR_JGB520_PID_POS_KD;
+
 
 	motor3.ticks_overflow = 60000;
 	motor3.set_pulse = motor3_set_pulse;
@@ -246,6 +259,10 @@ void motor_init(void)
 	motor3.pid_controller.kp = MOTOR_JGB520_PID_KP;
 	motor3.pid_controller.ki = MOTOR_JGB520_PID_KI;
 	motor3.pid_controller.kd = MOTOR_JGB520_PID_KD;
+	motor3.position_pid_controller.set_point=0.0f;
+	motor3.position_pid_controller.kp = MOTOR_JGB520_PID_POS_KP;
+	motor3.position_pid_controller.ki = MOTOR_JGB520_PID_POS_KI;
+	motor3.position_pid_controller.kd = MOTOR_JGB520_PID_POS_KD;
 
 	motor4.ticks_overflow = 60000;
 	motor4.set_pulse = motor4_set_pulse;
@@ -255,6 +272,10 @@ void motor_init(void)
 	motor4.pid_controller.kp = MOTOR_JGB520_PID_KP;
 	motor4.pid_controller.ki = MOTOR_JGB520_PID_KI;
 	motor4.pid_controller.kd = MOTOR_JGB520_PID_KD;
+	motor4.position_pid_controller.set_point=0.0f;
+	motor4.position_pid_controller.kp = MOTOR_JGB520_PID_POS_KP;
+	motor4.position_pid_controller.ki = MOTOR_JGB520_PID_POS_KI;
+	motor4.position_pid_controller.kd = MOTOR_JGB520_PID_POS_KD;
 
 
 
@@ -316,7 +337,7 @@ void motor_init(void)
 	__HAL_TIM_SET_AUTORELOAD(&htim3, motor4.ticks_overflow); /* 设置计数溢出值， 可以通过cubemx设置 */
 	__HAL_TIM_ENABLE_IT(&htim3, TIM_IT_UPDATE);
 	__HAL_TIM_ENABLE(&htim3);
-	HAL_TIM_Encoder_Start(&htim4, TIM_CHANNEL_ALL);
+	HAL_TIM_Encoder_Start(&htim3, TIM_CHANNEL_ALL);
 
 
 

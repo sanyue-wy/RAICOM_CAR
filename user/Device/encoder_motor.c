@@ -28,6 +28,27 @@ void encoder_update(EncoderMotorObjectTypeDef *self, float period, int64_t count
     self->tps = (float)delta_count / period * 0.9f + self->tps * 0.1f; /* 计算脉冲频率 */
     self->rps = self->tps / self->ticks_per_circle; /* 计算转速 单位rps, 转每秒 */
 }
+/**
+ *
+ * @brief 位置式电机控制
+ */
+void encoder_motor_calc_update(EncoderMotorObjectTypeDef *self, float period, int64_t counter)
+{
+	float speed=0;
+	counter = counter + self->overflow_num * self->ticks_overflow; /* 总的计数值, 60000 根据实际设置的定时器溢出值 */
+    self->circle_num=counter /self->ticks_per_circle;
+	pid_controller_update(&self->position_pid_controller, self->circle_num, period);   /* 更新 PID控制器 */
+	speed=self->position_pid_controller.output*0.8;
+	encoder_motor_set_speed(self, speed);
+
+
+}
+
+
+
+
+
+
 
 /**
  * @brief 编码器电机速度控制任务
@@ -40,13 +61,14 @@ void encoder_motor_control(EncoderMotorObjectTypeDef *self, float period)
 {
 	float pulse = 0;
     pid_controller_update(&self->pid_controller, self->rps, period);   /* 更新 PID控制器 */
-    pulse = self->current_pulse + self->pid_controller.output; /* 计算新的 PWM 值 */
-	
+     pulse = self->current_pulse + self->pid_controller.output*1000; /* 计算新的 PWM 值 */
+	// pulse =  self->pid_controller.output;
 	/* 对输出的 PWM 值进行限幅, 限幅根据定时器的设置确定，本示例定时器设置的占空比 0-100 对应 0-1000 */
     pulse = pulse > 1000 ?  1000 : pulse; 
     pulse = pulse < -1000 ? -1000 : pulse;
 	 /* 设置新的PWM值且限制 PWM 的最小值, PWM过小电机只会发出嗡嗡声而不动 */
-    self->set_pulse(self, pulse > -250 && pulse < 250 ? 0 : pulse);
+     //self->set_pulse(self, pulse > -80 && pulse < 80 ? 0 : pulse);
+	 self->set_pulse(self, pulse);
     self->current_pulse = pulse; /* 记录新的 PWM 值 */
 }
 
@@ -61,6 +83,16 @@ void encoder_motor_set_speed(EncoderMotorObjectTypeDef *self, float rps)
 {
 	rps = rps > self->rps_limit ? self->rps_limit : (rps < -self->rps_limit ? -self->rps_limit : rps); /* 对速度进行限幅 */
     self->pid_controller.set_point = rps; /* 设置 PID 控制器目标 */
+}
+
+/***
+ *
+ * @brief 设置电机旋转角度
+ *
+ */
+void encoder_moter_set_position(EncoderMotorObjectTypeDef *self,float position)
+{
+	self->position_pid_controller.set_point=position+self->circle_num;
 }
 
 

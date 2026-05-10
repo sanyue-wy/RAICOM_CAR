@@ -29,26 +29,65 @@ void chassis_init(void)
 /***
  *
  *@brief 底盘速度控制
-*正反向为Y轴，右方向为X轴，m/s
- * 顺时针为正， rad/s
+ *motor1,motor2,motor3,motor4分别为前左，前右，后左，后右轮子
+*正方向为x轴，左方向为y轴，每个轮子转速，最大为1.5rps
+
  ***/
-void chassis_setspeed(float vx, float vy, float vw)
+void chassis_setspeed(float vx, float vy)
 {
-    float vp = vw * ( SOME_SIDE_WHEEL_DISTANCE + FRONT_LEFT_WHEEL_DISTANCE);
-    float v1 = vx - vy - vp;
-    float v2 = vx + vy + vp;
-    float v3 = vx - vy + vp;
-    float v4 = vx + vy - vp;
-    //将运动学解算得到的线速度转换为转速
-    v1 = linear_speed_to_rps(v1);
-    v4 = linear_speed_to_rps(v4);
-    v2 = linear_speed_to_rps(v2);
-    v3 = linear_speed_to_rps(v3);
+
+    float v1 = vx-vy;
+    float v2 = -vx-vy;
+    float v3 = vx+vy;
+    float v4 = -vx+vy;
+
 
     //设置实际速度
-     encoder_motor_set_speed(&motor1, v1);
+    encoder_motor_set_speed(&motor1, v1);
     encoder_motor_set_speed(&motor2, v2);
     encoder_motor_set_speed(&motor3, v3);
     encoder_motor_set_speed(&motor4, v4);
+
+}
+
+
+/**
+ *
+ * @brief 底盘位置控制
+ */
+void chassis_location(float x, float y)
+{
+    float num1=0;
+    float num2=0;
+    float num3=0;
+    float num4=0;
+
+    num1=x-y;
+    num2=-x-y;
+    num3=x+y;
+        num4=-x+y;
+
+    encoder_moter_set_position(&motor1,num1);
+    encoder_moter_set_position(&motor2, num2);
+    encoder_moter_set_position(&motor3, num3);
+    encoder_moter_set_position(&motor4, num4);
+}
+/**
+ * @brief 底盘位转弯
+ * @param
+ *
+ */
+void chassis_turn(float angle)
+{
+     float v1 = -angle;
+     float v2 = -angle;
+     float v3 = -angle;
+     float v4 = -angle;
+
+    //设置实际速度
+       encoder_motor_set_speed(&motor1, v1);
+       encoder_motor_set_speed(&motor2, v2);
+       encoder_motor_set_speed(&motor3, v3);
+       encoder_motor_set_speed(&motor4, v4);
 
 }

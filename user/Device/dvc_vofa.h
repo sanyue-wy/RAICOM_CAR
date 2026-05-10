@@ -32,7 +32,7 @@ typedef struct{
 }pid_para_t;
 
 void uart_pid_to_pid_update(void);
-
+void Chassis_sendspeed(float v1,float v2,float v3,float v4,float v5,float v6,float v7,float v8);
 float Get_Data(void);
 void USART_PID_Adjust(uint8_t Motor_n);
 void Vofa_Callback(uint8_t *data, uint16_t size);

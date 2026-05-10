@@ -47,6 +47,11 @@ add_executable(${CMAKE_PROJECT_NAME}
         user/Middiware/Driver/drv_usart.c
         user/Device/remote.h
         user/Device/remote.c
+        user/Device/LCD/FONT.H
+        user/Device/LCD/lcd.c
+        user/Device/LCD/test.c
+        user/Device/LCD/GUI.c
+        user/Device/LCD/pic.h
 )
 
 # Add STM32CubeMX generated sources
@@ -69,6 +74,7 @@ target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE
         user/Middiware/Driver
         user/Device
         user/APP
+        user/Device/LCD
 )
 
 # Add project symbols (macros)

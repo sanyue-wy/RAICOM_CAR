@@ -12,13 +12,22 @@
 #define REMOTE_PACKET_TAIL   0xFE
 #define REMOTE_PACKET_SIZE   4
 
-// 方向定义
+// 方向定义(此处同时扩容了LCD命令接受函数)
 typedef enum {
     DIR_FORWARD = 0,
     DIR_BACKWARD,
     DIR_LEFT,
     DIR_RIGHT,
-    DIR_STOP
+    DIR_STOP,
+    DIR_TURN_LEFT,
+    LCD_MODE1,
+    LCD_MODE2,
+    LCD_MODE3,
+    LCD_MODE4,
+    LCD_MODE5,
+    TURN_LEFT,
+    TURN_RIGHT,
+
 } RemoteDirection_t;
 
 // 命令数据包结构
